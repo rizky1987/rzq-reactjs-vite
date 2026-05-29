@@ -2,7 +2,7 @@ export type UIVariant = 'primary' | 'secondary' | 'danger' | 'success' | 'warnin
 export type AlertVariant = Extract<UIVariant, 'success' | 'danger' | 'warning'>;
 
 export const buttonVariants: Record<UIVariant, string> = {
-  primary:   'bg-blue-500 hover:bg-700 text-white',
+  primary:   'bg-blue-500 hover:bg-blue-700 text-white',
   secondary: 'bg-gray-500 hover:bg-gray-600 text-white',
   danger:    'bg-red-600 hover:bg-red-700 text-white',
   success:   'bg-green-600 hover:bg-green-700 text-white',

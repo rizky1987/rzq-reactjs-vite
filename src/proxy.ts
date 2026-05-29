@@ -4,7 +4,7 @@ import { jwtVerify } from 'jose';
 
 import { ALL_MENUS } from '@/components/layout/sidebar/sidebar.menus'; 
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (

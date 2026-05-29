@@ -6,6 +6,7 @@ import path from 'path';
 import { seedBranches } from './seeds/branch.seed';
 import { seedProducts } from './seeds/product.seed';
 import { seedUsers } from './seeds/user.seed';
+import { seedTransactions } from './seeds/transaction.seed';
 
 if (!process.env.DATABASE_URL) {
   const envFiles = ['.env.local', '.env'];
@@ -45,9 +46,10 @@ const prisma = new PrismaClient({ adapter });
 async function main() {
   console.log('Start database seeding...');
   
-    await seedBranches(prisma);
+  await seedBranches(prisma);
   await seedUsers(prisma);
   await seedProducts(prisma);
+  await seedTransactions(prisma);
   
   console.log('\n All database seeds completed successfully!');
 }
