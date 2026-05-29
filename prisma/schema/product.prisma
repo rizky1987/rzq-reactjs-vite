@@ -1,0 +1,15 @@
+model Product {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  price       Float
+  stock       Int      @default(0)
+  image       String?
+  status      String?
+  branchId    String?
+  branch      Branch?  @relation(fields: [branchId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([branchId])
+}

@@ -1,0 +1,8 @@
+model Branch {
+  id       String    @id @default(uuid())
+  name     String    @unique
+  address  String?
+  phone    String?
+  users    User[]
+  products Product[]
+}
