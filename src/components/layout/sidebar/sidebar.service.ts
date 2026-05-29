@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redis } from "@/lib/redis"; 
-import { UserRole } from "./sidebar.types";
+import { UserRole } from "@/lib/constant";
 import { ALL_MENUS } from "./sidebar.menus";
 import { logger } from "@/lib/logger";
 

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
+import type { AlertVariant } from './types';
 
 interface AlertProps {
-  type: 'success' | 'danger' | 'warning';
+  type: AlertVariant;
   message: string;
   duration?: number;
   onClose: () => void;

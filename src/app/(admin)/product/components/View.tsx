@@ -36,7 +36,7 @@ const ViewProductModal = ({ isOpen, onClose, proccess, product, onSuccess }: Pro
           <div className="p-3 pb-0">
             <Title 
               title='Are you sure want to delete this item?' 
-              titleType="danger"
+              variants="danger"
             />
           </div>
         )}

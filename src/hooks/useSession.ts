@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
+import { ROLES, UserRole } from '@/lib/constant';
 
 export type SessionData = {
   userId: string;
   email: string;
-  role: 'SUPERADMIN' | 'ADMIN' | 'USER' | string;
+  role: UserRole;
   branchId: string | null;
 };
 
@@ -19,8 +20,8 @@ export function useSession(fetcher: typeof fetch = fetch) {
       .finally(() => setLoading(false));
   }, []);
 
-  const isUser = !loading && session?.role === 'USER';
-  const isAdmin = !loading && (session?.role === 'ADMIN' || session?.role === 'SUPERADMIN');
+  const isUser = !loading && session?.role === ROLES.USER;
+  const isAdmin = !loading && (session?.role === ROLES.ADMIN || session?.role === ROLES.SUPERADMIN);
 
   return { session, loading, isUser, isAdmin };
 }

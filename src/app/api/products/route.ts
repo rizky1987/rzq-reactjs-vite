@@ -9,6 +9,7 @@ import {
 import { getSessionByToken, type SessionData } from '@/services/auth.service';
 import { logger } from '@/lib/logger';
 import { redis } from '@/lib/redis';
+import { ROLES } from '@/lib/constant';
 
 async function resolveSession(): Promise<SessionData | null> {
   const token = (await cookies()).get('auth_token')?.value ?? null;
@@ -29,7 +30,7 @@ function guardRole(session: SessionData | null, location: string): NextResponse 
 export async function GET() {
   try {
     const session = await resolveSession();
-    const branchId = session && session.role !== 'SUPERADMIN' ? session.branchId : null;
+    const branchId = session && session.role !== ROLES.SUPERADMIN ? session.branchId : null;
     const data = await getProducts(branchId);
     return NextResponse.json(data);
   } catch (error) {

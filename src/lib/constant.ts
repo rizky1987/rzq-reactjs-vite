@@ -6,7 +6,8 @@ export const ROLES = {
   ANONIM: "ANONIM"
 } as const;
 
-export type UserRole = "SUPERADMIN" | "ADMIN" | "USER" | "ANONIM";
+export type UserRole = typeof ROLES[keyof typeof ROLES];
+
 export interface MenuItem {
   title: string;
   href: string;

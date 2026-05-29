@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from 'react';
+import {SequenceColor} from './types'
+
 import {
   Chart,
   ArcElement,
@@ -20,12 +22,7 @@ const PieChart = ({ title, labels, data, className, ...props }: PieChartProps) =
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chartRef = useRef<Chart | null>(null);
 
-  const dashboardColors = [
-    '#3b82f6', '#ef4444', '#f59e0b', '#22c55e', '#6366f1', 
-    '#a855f7', '#ec4899', '#f97316', '#06b6d4', '#14b8a6', 
-    '#10b981', '#84cc16', '#f43f5e', '#8b5cf6', '#0ea5e9', 
-    '#d946ef', '#64748b', '#71717a', '#78350f', '#000000'
-  ];
+
 
   useEffect(() => {
     Chart.register(
@@ -51,7 +48,7 @@ const PieChart = ({ title, labels, data, className, ...props }: PieChartProps) =
             datasets: [
               {
                 data: data,
-                backgroundColor: dashboardColors,
+                backgroundColor: SequenceColor,
                 borderWidth: 2,
                 borderColor: '#ffffff',
               },

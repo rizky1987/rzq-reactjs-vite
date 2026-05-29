@@ -1,20 +1,18 @@
+import type { UIVariant } from './types';
+import { buttonVariants } from './types';
+
 interface TitleProps {
-  titleType?: 'danger' | 'primary' | 'default';
+  variants?: UIVariant;
   title: string;
-  subtitle?: string; // Tambahan opsional untuk deskripsi singkat
+  subtitle?: string;
 }
 
-const Title = ({ titleType = 'primary', title, subtitle }: TitleProps) => {
-  const types = {
-    danger: 'bg-red-50 text-red-700 border-red-200',
-    primary: 'bg-blue-600 text-white border-blue-700 shadow-sm',
-    default: 'bg-gray-50 text-gray-700 border-gray-200'
-  };
+const Title = ({ variants = 'primary', title, subtitle }: TitleProps) => {
 
   return (
     <div className={`
       mb-6 p-2 rounded-xl border flex flex-col items-center justify-center text-center transition-all
-      ${types[titleType]} 
+      ${buttonVariants[variants]} 
     `}>
       <h2 className="text-sm sm:text-base font-extrabold uppercase tracking-[0.2em]">
         {title}

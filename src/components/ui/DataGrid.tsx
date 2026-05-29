@@ -47,6 +47,11 @@ const DataGrid = ({ title, columns, data }: DataGridProps) => {
                           <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5"></span>
                           {row[col.key]}
                         </span>
+                      ) : row[col.key] === 'Cancelled' || row[col.key] === 'Refunded' ? (
+                        <span className="inline-flex items-center px-2.5 py-0.5 bg-red-100 text-red-700 rounded-full text-[10px] font-bold uppercase">
+                          <span className="w-1.5 h-1.5 rounded-full bg-red-500 mr-1.5"></span>
+                          {row[col.key]}
+                        </span>
                       ) : (
                         <span className="font-medium">{row[col.key]}</span>
                       )}

@@ -1,4 +1,4 @@
-import { MenuItem, ROLES } from "./sidebar.types";
+import { MenuItem, ROLES } from "@/lib/constant";
 
 export const ALL_MENUS: MenuItem[] = [
   {

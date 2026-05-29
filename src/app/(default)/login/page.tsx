@@ -28,7 +28,6 @@ export default function LoginPage() {
         <div className="w-full max-w-md mx-auto bg-white rounded-xl shadow-lg p-8 border border-gray-200">
           <div className="text-center mb-8">
             <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">Sign In</h2>
-            <p className="text-sm text-gray-500 mt-2">Masuk untuk mengakses sistem terproteksi</p>
           </div>
 
           {error && (
