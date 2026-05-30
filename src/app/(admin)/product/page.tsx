@@ -9,7 +9,7 @@ import ProductListView from "./components/ProductListView";
 import ViewProductModal from "./components/View";
 
 import { useProductList } from "./hooks/useProductList";
-import { useSession } from "@/hooks/useSession";
+import { useSessionContext } from "@/contexts/SessionContext";
 import { Product } from "@/app/(admin)/product/types/product.type";
 
 export default function ProductList() {
@@ -20,8 +20,8 @@ export default function ProductList() {
     broadcast,
   } = useProductList();
 
-  const { isUser, loading: sessionLoading } = useSession();
-  const isReadOnly = sessionLoading || isUser;
+  const { session, loading: sessionLoading } = useSessionContext();
+  const isReadOnly = sessionLoading || session?.role === 'USER';
 
   const [
     isCreateOpen,

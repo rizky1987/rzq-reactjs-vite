@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ROLES, UserRole } from '@/lib/constant';
+import { clientLogger } from '@/lib/logger.client';
 
 export type SessionData = {
   userId: string;
@@ -16,7 +17,14 @@ export function useSession(fetcher: typeof fetch = fetch) {
     fetcher('/api/session')
       .then((res) => (res.ok ? res.json() : null))
       .then((data: SessionData | null) => setSession(data))
-      .catch(() => setSession(null))
+      .catch((err) => {
+        clientLogger.error('Failed to fetch session', err, {
+          location: 'useSession -> fetchSession',
+          httpStatus: 500,
+          suggestionWhatNextTodo: 'Check /api/session endpoint and network connectivity',
+        });
+        setSession(null);
+      })
       .finally(() => setLoading(false));
   }, []);
 

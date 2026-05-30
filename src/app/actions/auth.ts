@@ -1,8 +1,9 @@
 "use server";
 
-import { signOut } from "@/auth"; 
+import { signOut } from "@/auth";
 import { cookies } from "next/headers";
 import { redis } from "@/lib/redis";
+import { logger } from "@/lib/logger";
 
 export async function handleServerLogout() {
   try {
@@ -12,18 +13,31 @@ export async function handleServerLogout() {
     if (token) {
       try {
         await redis.del(`session:${token}`);
-        console.log("[Redis] Sukses menghapus session custom token manual.");
+        logger.info("Session token deleted from Redis on logout", {
+          location: "actions/auth -> handleServerLogout",
+          httpStatus: 200,
+        });
       } catch (redisError) {
-        console.error("[Redis] Gagal menghapus token manual di Redis:", redisError);
+        logger.error("Failed to delete session token from Redis", redisError, {
+          location: "actions/auth -> handleServerLogout",
+          suggestionWhatNextTodo:
+            "Manually purge orphaned Redis session keys; check Redis connectivity",
+        });
       }
 
       cookieStore.delete("auth_token");
     }
+
     await signOut({ redirect: false });
   } catch (error) {
     if (error instanceof Error && error.message.includes("NEXT_REDIRECT")) {
       throw error;
     }
-    console.error("Gagal melakukan proses pembersihan logout gabungan:", error);
+    logger.error("Logout process failed unexpectedly", error, {
+      location: "actions/auth -> handleServerLogout",
+      httpStatus: 500,
+      suggestionWhatNextTodo:
+        "Manually invalidate the session in Redis and clear the auth_token cookie",
+    });
   }
 }

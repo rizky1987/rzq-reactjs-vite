@@ -18,32 +18,47 @@ async function resolveSession(): Promise<SessionData | null> {
 
 function guardRole(session: SessionData | null, location: string): NextResponse | null {
   if (!session) {
+    logger.warn('Unauthorized: no active session', {
+      location,
+      httpStatus: 401,
+      suggestionWhatNextTodo: 'Redirect user to /login',
+    });
     return NextResponse.json({ error: 'Unauthorized. Please log in first.' }, { status: 401 });
   }
   if (session.role === 'USER') {
-    logger.warn(`Access denied: USER role attempted to access ${location}`, { location });
+    logger.warn('Forbidden: USER role attempted write operation', {
+      location,
+      userId: session.userId,
+      httpStatus: 403,
+      suggestionWhatNextTodo: 'Restrict this action to ADMIN/SUPERADMIN roles only',
+    });
     return NextResponse.json({ error: 'Forbidden. USER role can only view products.' }, { status: 403 });
   }
   return null;
 }
 
 export async function GET() {
+  let session: SessionData | null = null;
   try {
-    const session = await resolveSession();
+    session = await resolveSession();
     const branchId = session && session.role !== ROLES.SUPERADMIN ? session.branchId : null;
     const data = await getProducts(branchId);
     return NextResponse.json(data);
   } catch (error) {
-    await logger.error('DATABASE DOWN! Failed to fetch product data from PostgreSQL', error, {
+    logger.error('DATABASE DOWN! Failed to fetch product data from PostgreSQL', error, {
       location: 'api/products -> GET',
+      userId: session?.userId,
+      httpStatus: 500,
+      suggestionWhatNextTodo: 'Check PostgreSQL connection and products table availability',
     });
     return NextResponse.json({ error: 'Failed to load product data' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
+  let session: SessionData | null = null;
   try {
-    const session = await resolveSession();
+    session = await resolveSession();
     const guard = guardRole(session, 'api/products -> POST');
     if (guard) return guard;
 
@@ -52,16 +67,20 @@ export async function POST(request: Request) {
     const newProduct = await createProduct({ ...body, branchId });
     return NextResponse.json(newProduct, { status: 201 });
   } catch (error) {
-    await logger.error('Failed to save new product to database', error, {
+    logger.error('Failed to save new product to database', error, {
       location: 'api/products -> POST',
+      userId: session?.userId,
+      httpStatus: 500,
+      suggestionWhatNextTodo: 'Check product payload and database constraint violations',
     });
     return NextResponse.json({ error: 'Failed to save product to database' }, { status: 500 });
   }
 }
 
 export async function PUT(request: Request) {
+  let session: SessionData | null = null;
   try {
-    const session = await resolveSession();
+    session = await resolveSession();
     const guard = guardRole(session, 'api/products -> PUT');
     if (guard) return guard;
 
@@ -75,16 +94,20 @@ export async function PUT(request: Request) {
     const updatedProduct = await updateProduct(id, inputData);
     return NextResponse.json(updatedProduct, { status: 200 });
   } catch (error) {
-    await logger.error('Failed to update product via API', error, {
+    logger.error('Failed to update product via API', error, {
       location: 'api/products -> PUT',
+      userId: session?.userId,
+      httpStatus: 500,
+      suggestionWhatNextTodo: 'Verify product ID exists and check for unique constraint violations',
     });
     return NextResponse.json({ error: 'Failed to update product in database' }, { status: 500 });
   }
 }
 
 export async function DELETE(request: Request) {
+  let session: SessionData | null = null;
   try {
-    const session = await resolveSession();
+    session = await resolveSession();
     const guard = guardRole(session, 'api/products -> DELETE');
     if (guard) return guard;
 
@@ -98,9 +121,12 @@ export async function DELETE(request: Request) {
     const deletedProduct = await deleteProduct(id);
     return NextResponse.json({ message: 'Product deleted successfully', product: deletedProduct }, { status: 200 });
   } catch (error) {
-    await logger.error('Failed to delete product via API', error, {
+    logger.error('Failed to delete product via API', error, {
       location: 'api/products -> DELETE',
+      userId: session?.userId,
+      httpStatus: 500,
       payload: { urlParams: request.url },
+      suggestionWhatNextTodo: 'Verify the product ID and check for foreign key constraints',
     });
     return NextResponse.json({ error: 'Failed to delete product from database' }, { status: 500 });
   }

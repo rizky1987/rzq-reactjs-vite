@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Product } from "@/app/(admin)/product/types/product.type";
-import { logger } from '@/lib/logger';
+import { clientLogger } from '@/lib/logger.client';
 
 interface UseProductModalParams {
   product: Product | null;
@@ -23,23 +23,24 @@ export const useViewProductModal = ({ product, onClose, onSuccess: onModalClose 
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || "Gagal menghapus data dari server");
+        throw new Error(result.error || "Failed to delete product from server");
       }
 
       setIsLoading(false);
       onClose();
-      
+
       if (typeof onModalClose === "function") {
         onModalClose("Product Deleted Successfully!", "success");
       }
-
     } catch (error) {
       setIsLoading(false);
       const errorMessage = error instanceof Error ? error.message : "Something went wrong!";
-      
-      logger.error("Failed delete product", error, {
+
+      clientLogger.error("Failed to delete product", error, {
         location: "useViewProductModal -> handleDelete",
-        payload: { productId: product.id, productName: product.name }
+        httpStatus: 500,
+        payload: { productId: product.id, productName: product.name },
+        suggestionWhatNextTodo: 'Check /api/products DELETE endpoint; verify product ID and foreign key constraints',
       });
 
       if (typeof onModalClose === "function") {
@@ -50,6 +51,6 @@ export const useViewProductModal = ({ product, onClose, onSuccess: onModalClose 
 
   return {
     isLoading,
-    handleDelete
+    handleDelete,
   };
 };

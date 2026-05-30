@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { logger } from '@/lib/logger';
+import { clientLogger } from '@/lib/logger.client';
 
 interface ErrorProps {
   error: Error & { digest?: string };
@@ -10,12 +10,11 @@ interface ErrorProps {
 
 export default function GlobalError({ error, reset }: ErrorProps) {
   useEffect(() => {
-    logger.error('Application runtime crash captured by Error Boundary', error, {
+    clientLogger.error('Application runtime crash captured by Error Boundary', error, {
       location: 'Global Error Boundary (error.tsx)',
-      payload: { 
-        digest: error.digest || 'No digest provided',
-        message: error.message 
-      }
+      httpStatus: 500,
+      payload: { digest: error.digest ?? 'No digest provided' },
+      suggestionWhatNextTodo: 'Check the stack trace; investigate the component that threw the error',
     });
   }, [error]);
 

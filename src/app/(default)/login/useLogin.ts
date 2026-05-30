@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthBroadcast } from '@/hooks/useAuthBroadcast';
 import { broadcastAuthEvent, AuthSyncMessage } from '@/lib/authChannel';
+import { clientLogger } from '@/lib/logger.client';
 
 export function useLogin(fetcher: typeof fetch = fetch) {
   const [email, setEmail] = useState('');
@@ -12,10 +13,12 @@ export function useLogin(fetcher: typeof fetch = fetch) {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  // When another tab logs in, mirror the navigation here.
   const onReceive = useCallback(
     (msg: AuthSyncMessage) => {
       if (msg.type === 'AUTH_LOGIN') {
+        clientLogger.info('Another tab logged in — mirroring navigation to /product', {
+          location: 'useLogin -> onReceive',
+        });
         router.push('/product');
       }
     },
@@ -42,11 +45,22 @@ export function useLogin(fetcher: typeof fetch = fetch) {
         throw new Error(data.error || 'Something went wrong during login');
       }
 
+      clientLogger.info('Login successful', {
+        location: 'useLogin -> handleSubmit',
+        httpStatus: res.status,
+      });
+
       broadcast('AUTH_LOGIN');
       router.push('/product');
       router.refresh();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unexpected error');
+      const message = err instanceof Error ? err.message : 'Unexpected error';
+      clientLogger.error('Login failed', err, {
+        location: 'useLogin -> handleSubmit',
+        httpStatus: 401,
+        suggestionWhatNextTodo: 'Check credentials; verify /api/login is reachable',
+      });
+      setError(message);
     } finally {
       setLoading(false);
     }

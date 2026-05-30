@@ -5,12 +5,11 @@ import {
   ProductSyncMessage,
 } from '@/lib/productChannel';
 import { getTabId } from '@/lib/tabId';
+import { clientLogger } from '@/lib/logger.client';
 
 export function useProductBroadcast(onReceive: (msg: ProductSyncMessage) => void) {
   const channelRef = useRef<BroadcastChannel | null>(null);
 
-  // Mirror the latest onReceive into a ref so the channel's onmessage handler
-  // always calls the current callback without needing to re-subscribe.
   const onReceiveRef = useRef(onReceive);
   useEffect(() => {
     onReceiveRef.current = onReceive;
@@ -23,12 +22,16 @@ export function useProductBroadcast(onReceive: (msg: ProductSyncMessage) => void
     channelRef.current = channel;
 
     channel.onmessage = (e: MessageEvent<ProductSyncMessage>) => {
-      // getTabId() returns the shared tab ID — same across all hooks in this tab.
       if (!e.data || e.data.tabId === getTabId()) return;
       onReceiveRef.current(e.data);
     };
 
-    channel.onmessageerror = () => {};
+    channel.onmessageerror = (e) => {
+      clientLogger.error('Product BroadcastChannel received malformed message', e, {
+        location: 'useProductBroadcast -> onmessageerror',
+        suggestionWhatNextTodo: 'Check that all tabs are running the same app version',
+      });
+    };
 
     return () => {
       channel.onmessage = null;

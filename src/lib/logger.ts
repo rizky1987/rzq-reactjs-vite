@@ -1,80 +1,92 @@
-type LogContext = {
+// SERVER-ONLY — do not import from client components. Use @/lib/logger.client instead.
+import { randomUUID } from 'crypto';
+
+export type LogContext = {
   location: string;
-  userId?: string;
-  payload?: any;
+  userId?: string | null;
+  payload?: unknown;
+  traceId?: string;
+  httpStatus?: number;
+  suggestionWhatNextTodo?: string;
 };
 
-export const logger = {
-  error: async (message: string, error: unknown, context: LogContext) => {
-    const timestamp = new Date().toISOString();
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    const errorStack = error instanceof Error ? error.stack : '';
+const isDev = process.env.NODE_ENV !== 'production';
 
-    const formattedLog = {
-      level: 'ERROR',
-      timestamp,
-      location: context.location,
-      message,
-      detail: errorMessage,
-      userId: context.userId || null,
-      payload: context.payload || null,
-      stack: errorStack
-    };
+// Walks up 4 frames: captureCallSite → buildEntry → logger.X → actual caller
+function captureCallSite(): string {
+  const frame = (new Error().stack ?? '').split('\n')[4] ?? '';
+  const match =
+    frame.match(/\(([^)]+):(\d+):\d+\)/) ??
+    frame.match(/at\s+([^(\s]+):(\d+):\d+/);
+  if (!match) return 'unknown';
+  const fullPath = match[1].replace(/\\/g, '/');
+  const lineNum = match[2];
+  const srcIdx = fullPath.indexOf('/src/');
+  return srcIdx !== -1
+    ? `${fullPath.slice(srcIdx + 1)}:${lineNum}`
+    : `${fullPath}:${lineNum}`;
+}
 
-    console.error(
-      `[ERROR][${timestamp}][${context.location}] 🚨 ${message}\n` +
-      `Detail: ${errorMessage}\n` +
-      (context.userId ? `User ID: ${context.userId}\n` : '') +
-      `Stack Trace: ${errorStack}\n`
-    );
+function buildEntry(
+  level: 'ERROR' | 'WARN' | 'INFO',
+  message: string,
+  error: unknown | null,
+  context: LogContext,
+) {
+  return {
+    level,
+    time: new Date().toISOString(),
+    traceId: context.traceId ?? randomUUID(),
+    userId: context.userId ?? null,
+    location: context.location,
+    callSite: captureCallSite(),
+    httpStatus: context.httpStatus ?? null,
+    errorMessage:
+      error instanceof Error ? error.message : error != null ? String(error) : null,
+    suggestionWhatNextTodo: context.suggestionWhatNextTodo ?? null,
+    payload: context.payload ?? null,
+    ...(error instanceof Error && { stack: error.stack }),
+    message,
+  };
+}
 
-    if (process.env.NODE_ENV === 'production') {
-      try {
-        await fetch('https://api.logprovider.com/v1/logs', {
-          method: 'POST',
-          headers: { 
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${process.env.LOG_PROVIDER_API_KEY}`
-          },
-          body: JSON.stringify(formattedLog)
-        });
-      } catch (sendError) {
-        console.error('❌ Failed to send ERROR to clound :', sendError);
-      }
-    }
-  },
-  
-  warn: async (message: string, context: LogContext) => {
-    const timestamp = new Date().toISOString();
+type LogEntry = ReturnType<typeof buildEntry>;
 
-    const formattedLog = {
-      level: 'WARN',
-      timestamp,
-      location: context.location,
-      message,
-      userId: context.userId || null,
-      payload: context.payload || null,
-    };
+function write(level: 'ERROR' | 'WARN' | 'INFO', entry: LogEntry): void {
+  if (isDev) {
+    const color =
+      level === 'ERROR' ? '\x1b[31m' : level === 'WARN' ? '\x1b[33m' : '\x1b[36m';
+    const reset = '\x1b[0m';
+    const lines = [
+      `${color}[${level}]${reset} ${entry.time} [${entry.location}] ${entry.message}`,
+      `  callSite : ${entry.callSite}`,
+      `  traceId  : ${entry.traceId}`,
+      entry.userId                 ? `  userId   : ${entry.userId}` : null,
+      entry.httpStatus             ? `  status   : ${entry.httpStatus}` : null,
+      entry.errorMessage           ? `  error    : ${entry.errorMessage}` : null,
+      entry.suggestionWhatNextTodo ? `  suggest  : ${entry.suggestionWhatNextTodo}` : null,
+      entry.stack                  ? `  stack    :\n${entry.stack}` : null,
+    ].filter(Boolean).join('\n');
 
-    console.warn(
-      `[WARN][${timestamp}][${context.location}] ⚠️ ${message}\n` +
-      (context.userId ? `User ID: ${context.userId}\n` : '') +
-      (context.payload ? `Context Payload: ${JSON.stringify(context.payload)}\n` : '')
-    );
-
-    if (process.env.NODE_ENV === 'production') {
-      try {
-        await fetch('https://api.logprovider.com/v1/logs', {
-          method: 'POST',
-          headers: { 
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${process.env.LOG_PROVIDER_API_KEY}`
-          },
-          body: JSON.stringify(formattedLog)
-        });
-      } catch (sendError) {
-        console.error('❌ Failed to send WARN to clound :', sendError);
-      }
-    }
+    if (level === 'ERROR') console.error(lines);
+    else if (level === 'WARN') console.warn(lines);
+    else console.info(lines);
+  } else {
+    // Newline-delimited JSON — compatible with Datadog, Loki, CloudWatch, etc.
+    process.stdout.write(JSON.stringify(entry) + '\n');
   }
+}
+
+export const logger = {
+  error(message: string, error: unknown, context: LogContext): void {
+    write('ERROR', buildEntry('ERROR', message, error, context));
+  },
+
+  warn(message: string, context: LogContext): void {
+    write('WARN', buildEntry('WARN', message, null, context));
+  },
+
+  info(message: string, context: LogContext): void {
+    write('INFO', buildEntry('INFO', message, null, context));
+  },
 };

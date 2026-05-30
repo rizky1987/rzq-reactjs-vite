@@ -18,9 +18,15 @@ async function resolveSession() {
 }
 
 export async function GET() {
+  let session = await resolveSession().catch(() => null);
+
   try {
-    const session = await resolveSession();
     if (!session) {
+      logger.warn('Unauthorized access to dashboard', {
+        location: 'api/dashboard -> GET',
+        httpStatus: 401,
+        suggestionWhatNextTodo: 'Redirect user to /login',
+      });
       return NextResponse.json({ error: 'Unauthorized. Please log in first.' }, { status: 401 });
     }
 
@@ -70,7 +76,7 @@ export async function GET() {
     ]);
 
     const data: DashboardData = {
-      summary:            summaryRows[0] ?? null,
+      summary: summaryRows[0] ?? null,
       monthlyRevenue,
       productRevenue,
       recentTransactions,
@@ -78,17 +84,26 @@ export async function GET() {
 
     return NextResponse.json(data);
   } catch (error) {
-    await logger.error('Failed to fetch dashboard data', error, {
+    logger.error('Failed to fetch dashboard data', error, {
       location: 'api/dashboard -> GET',
+      userId: session?.userId,
+      httpStatus: 500,
+      suggestionWhatNextTodo: 'Check PostgreSQL connection and materialized view availability',
     });
     return NextResponse.json({ error: 'Failed to load dashboard data' }, { status: 500 });
   }
 }
 
 export async function POST() {
+  let session = await resolveSession().catch(() => null);
+
   try {
-    const session = await resolveSession();
     if (!session) {
+      logger.warn('Unauthorized attempt to refresh materialized views', {
+        location: 'api/dashboard -> POST',
+        httpStatus: 401,
+        suggestionWhatNextTodo: 'Redirect user to /login',
+      });
       return NextResponse.json({ error: 'Unauthorized. Please log in first.' }, { status: 401 });
     }
 
@@ -99,8 +114,11 @@ export async function POST() {
 
     return NextResponse.json({ message: 'Materialized views refreshed' });
   } catch (error) {
-    await logger.error('Failed to refresh materialized views', error, {
+    logger.error('Failed to refresh materialized views', error, {
       location: 'api/dashboard -> POST',
+      userId: session?.userId,
+      httpStatus: 500,
+      suggestionWhatNextTodo: 'Run REFRESH MATERIALIZED VIEW manually in psql and check for locks',
     });
     return NextResponse.json({ error: 'Failed to refresh dashboard views' }, { status: 500 });
   }

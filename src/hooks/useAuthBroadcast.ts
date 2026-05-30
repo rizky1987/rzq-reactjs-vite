@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { AUTH_CHANNEL_NAME, AuthSyncEventType, AuthSyncMessage } from '@/lib/authChannel';
 import { getTabId } from '@/lib/tabId';
+import { clientLogger } from '@/lib/logger.client';
 
 export function useAuthBroadcast(onReceive: (msg: AuthSyncMessage) => void) {
   const channelRef = useRef<BroadcastChannel | null>(null);
 
-  // Mirror the latest onReceive into a ref so the channel's onmessage handler
-  // always calls the current callback without needing to re-subscribe.
   const onReceiveRef = useRef(onReceive);
   useEffect(() => {
     onReceiveRef.current = onReceive;
@@ -19,13 +18,16 @@ export function useAuthBroadcast(onReceive: (msg: AuthSyncMessage) => void) {
     channelRef.current = channel;
 
     channel.onmessage = (e: MessageEvent<AuthSyncMessage>) => {
-      // getTabId() returns the shared tab ID — same value across all hooks in this tab.
-      // This prevents SessionGuard from reacting to logout events it triggered itself.
       if (!e.data || e.data.tabId === getTabId()) return;
       onReceiveRef.current(e.data);
     };
 
-    channel.onmessageerror = () => {};
+    channel.onmessageerror = (e) => {
+      clientLogger.error('Auth BroadcastChannel received malformed message', e, {
+        location: 'useAuthBroadcast -> onmessageerror',
+        suggestionWhatNextTodo: 'Check that all tabs are running the same app version',
+      });
+    };
 
     return () => {
       channel.onmessage = null;
@@ -33,7 +35,7 @@ export function useAuthBroadcast(onReceive: (msg: AuthSyncMessage) => void) {
       channel.close();
       channelRef.current = null;
     };
-  }, []); // Channel lifetime === hook lifetime
+  }, []);
 
   const broadcast = useCallback((type: AuthSyncEventType) => {
     const ch = channelRef.current;
