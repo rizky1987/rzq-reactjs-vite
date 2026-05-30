@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { handleServerLogout } from "@/app/actions/auth";
+import { broadcastAuthEvent } from "@/lib/authChannel";
 import { useRouter } from "next/navigation";
 
 export function useTopbar() {
@@ -15,6 +16,7 @@ export function useTopbar() {
     startTransition(async () => {
       try {
         await handleServerLogout();
+        broadcastAuthEvent('AUTH_LOGOUT');
         router.push("/login");
        
       } catch (error) {

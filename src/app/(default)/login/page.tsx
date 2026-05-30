@@ -1,11 +1,14 @@
 "use client";
 
-import { useLogin } from "./useLogin"; 
-import { signIn } from "next-auth/react"; 
+import { useLogin } from "./useLogin";
+import { signIn } from "next-auth/react";
 import { FaGoogle } from "react-icons/fa";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 export default function LoginPage() {
+  const searchParams = useSearchParams();
+  const reason = searchParams.get('reason') as 'logout' | 'expired' | null;
 
   const handleGoogleLogin = async () => {
     await signIn("google", { callbackUrl: "/product" });
@@ -29,6 +32,14 @@ export default function LoginPage() {
           <div className="text-center mb-8">
             <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">Sign In</h2>
           </div>
+
+          {reason && (
+            <div className="bg-amber-50 border-l-4 border-amber-500 text-amber-700 p-3 mb-6 text-sm rounded-r-lg">
+              {reason === 'logout'
+                ? 'You have been logged out from another tab.'
+                : 'Your session has expired. Please sign in again.'}
+            </div>
+          )}
 
           {error && (
             <div className="bg-red-50 border-l-4 border-red-500 text-red-700 p-3 mb-6 text-sm rounded-r-lg font-mono">

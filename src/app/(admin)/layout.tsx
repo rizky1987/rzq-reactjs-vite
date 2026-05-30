@@ -1,6 +1,7 @@
 import Sidebar from "@/components/layout/sidebar/Sidebar";
 import Topbar from "@/components/layout/topbar/Topbar";
 import Footer from "@/components/layout/footer/Footer";
+import SessionGuard from "@/components/layout/SessionGuard";
 
 export default async function AdminLayout({
   children,
@@ -8,7 +9,7 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    
+  <SessionGuard>
   <div id="wrapper" className="flex min-h-screen w-full bg-gray-50 overflow-x-hidden">
       
       <aside className="shrink-0 z-40 bg-blue-700 border-r border-blue-800">
@@ -29,6 +30,6 @@ export default async function AdminLayout({
         <Footer />
       </div>
   </div>
-
+  </SessionGuard>
   );
 }
