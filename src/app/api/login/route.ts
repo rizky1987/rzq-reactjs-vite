@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { redis } from '@/lib/redis';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import jwt, { type SignOptions } from 'jsonwebtoken';
 import {
   loginUser,
   InvalidCredentialsError,
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       } | null>,
       cache: redis,
       compareHash: (plain, hash) => bcrypt.compare(plain, hash),
-      signToken: (payload, secret, options) => jwt.sign(payload, secret, options),
+      signToken: (payload, secret, options) => jwt.sign(payload, secret, options as SignOptions) as string,
     });
 
     const response = NextResponse.json(

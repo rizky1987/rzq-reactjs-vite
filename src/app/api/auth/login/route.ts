@@ -22,7 +22,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
 
-    const secret = process.env.JWT_SECRET || 'fallback_secret_local_temp';
+    const secret = process.env.JWT_SECRET || '';
 
     if (!process.env.JWT_SECRET) {
       console.warn("⚠️ Warning: JWT_SECRET is not configured in .env file!");

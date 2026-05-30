@@ -3,20 +3,20 @@ version: "3.9"
 services:
   db:
     image: postgres:16-alpine
-    container_name: rzq-react-vite-db
+    container_name: rzq-react-vite-db-article
     ports:
-      - "5432:5432" 
+      - "5433:5432" 
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password123
-      POSTGRES_DB: rzq-reactjs-vite
+      POSTGRES_DB: rzq-reactjs-vite-article
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
 
   redis:
     image: redis:7-alpine
-    container_name: rzq-react-vite-redis
+    container_name: rzq-react-vite-redis-article
     ports:
       - "6379:6379" 
     volumes:
@@ -27,12 +27,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: rzq-react-vite-web
+    container_name: rzq-react-vite-web-article
     ports:
       - "3000:3000"
     environment:
       - NODE_ENV=development
-      - DATABASE_URL=postgresql://postgres:password123@db:5432/rzq-reactjs-vite
+      - DATABASE_URL=postgresql://postgres:password123@db:5432/rzq-reactjs-vite-article
       - REDIS_URL=redis://redis:6379
     volumes:
       - .:/app

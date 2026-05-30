@@ -48,7 +48,8 @@ export async function POST(request: Request) {
     if (guard) return guard;
 
     const body = await request.json();
-    const newProduct = await createProduct(body);
+    const branchId = session!.role !== ROLES.SUPERADMIN ? session!.branchId : (body.branchId ?? null);
+    const newProduct = await createProduct({ ...body, branchId });
     return NextResponse.json(newProduct, { status: 201 });
   } catch (error) {
     await logger.error('Failed to save new product to database', error, {

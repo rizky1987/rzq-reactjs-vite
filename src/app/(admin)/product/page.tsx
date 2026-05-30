@@ -17,6 +17,7 @@ export default function ProductList() {
   const {
     products,
     refreshProducts,
+    broadcast,
   } = useProductList();
 
   const { isUser, loading: sessionLoading } = useSession();
@@ -60,6 +61,7 @@ export default function ProductList() {
 
     if (alertType === "success") {
       refreshProducts();
+      broadcast("PRODUCT_MUTATED");
     }
   };
 
